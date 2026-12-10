@@ -1,11 +1,30 @@
 # Changelog
 
-## Unreleased
+## 1.5.0 — 2026-12-10
 
+Final results of the reference board and the DS1302Z+ comparison.
+
+- Results: 41 days on one `U`, −274.15 s after 982.75 h, −77.37 ppm by
+  least-squares over 22 hourly points (−6.685 s/day), with the run timeline
+  and a prediction check: a +78.0 ppm correction from the first 27 h would
+  have left +1.80 s after 41 days
+  ([results/RESULTS.md §9](results/RESULTS.md#9-41-days-on-one-u-m)).
 - Results: 17 days on one `U`, −113.0 s after 407.0 h (−77.2 ppm,
   −6.67 s/day) ([results/RESULTS.md §8](results/RESULTS.md#8-17-days-on-one-u-m)).
-- `docs/HARDWARE.md`: DS1302Z+ vs SJWCH1302Q-W over 17 days, the 17-day
-  accuracy figure, and the board's supply design range.
+- Conclusion SJWCH1302Q-W vs DS1302Z+ in the README and a verdict in
+  `docs/HARDWARE.md`; the accuracy comparison now covers 41 days, 30 days and
+  a year. DS1302Z+ figures stay datasheet or calculated (no DS1302Z+ was
+  measured).
+- `scripts/plot_drift.py`: `--name`, `--exclude`, `--days`, `--no-gap-shade`
+  and `--compare` (calculated DS1302Z+ bands); stable SVG output. The 68 h
+  chart is now `docs/images/drift-68h-*.svg`, the 41-day chart
+  `drift-41d-*.svg`.
+- `scripts/plot_load.py`: crystal rate against effective load capacitance,
+  from the crystal datasheet, with the measured rate (≈ 31 pF effective).
+- Diagrams: wiring (`docs/HARDWARE.md`) and measurement chain (README), in
+  Mermaid.
+- README: references, a release badge; `CITATION.cff`.
+- `docs/HARDWARE.md`: the board's supply design range.
 
 ## 1.4.0 — 2026-11-02
 

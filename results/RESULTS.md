@@ -1,4 +1,4 @@
-# Results: reference board, 2026-10-27 to 2026-10-30
+# Results: reference board, 2026-10-27 to 2026-12-10
 
 SJWCH1302Q-W + SJK-7L32768KDY2400A8 (32.768 kHz, CL 12.5 pF) on an ESP32-C5,
 RTC supplied from 3.3 V with a backup cell, room temperature, bench WiFi.
@@ -28,6 +28,10 @@ timestamp (NTP-synced host).
 | 13 | Calendar rollovers | 10/10 | — | 10/10 | PASS |
 | 14 | Time restore after `D` | ≤ ±2 ms | — | +29.2 µs | PASS |
 | 15 | Soak counters (`rd_err`, `jumps`, `stalls`, `glitch`) | 0 | 0 | 0 | PASS |
+
+**Long runs against the NTP-disciplined PC clock** (limit ±20 ppm, all
+**FAIL**): 68 h, −76.42 ppm (§7); 17 days, −77.15 ppm (§8); **41 days,
+−77.37 ppm fit, −274.15 s after 40.95 days (§9)**.
 
 ## 1. Accuracy (M)
 
@@ -158,7 +162,10 @@ by NTP (chrony). Each point is the hourly RTC − PC value from
 [`daily/hourly.csv`](daily/hourly.csv), taken from the `[RTC ]` print closest
 to the RTC second edge (method: [`../scripts/daily_summary.py`](../scripts/daily_summary.py)).
 
-![RTC minus PC clock over 68 hours](../docs/images/drift-light.svg)
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/drift-68h-dark.svg">
+  <img alt="RTC minus PC clock over 68 hours: the points fall on a straight line at −76.4 ppm" src="../docs/images/drift-68h-light.svg">
+</picture>
 
 | Quantity | Value | Source |
 |---|---|---|
@@ -207,3 +214,57 @@ was taken from a burst of buffered lines that arrived together after a USB
 re-enumeration, so its host timestamps are late. The 10-day stretch to 16/11
 ran 0.6 ppm slower than the first week, within what room-temperature changes
 can cause (§6).
+
+## 9. 41 days on one `U` (M)
+
+Same `U` as §8 (30/10/2026 12:26:34 IST, read-back diff +0 s), same ESP-IDF
+test firmware, reference and method as §7. No `U` in between. The RTC kept
+counting through every gap; the board was logged for 18.6 h of the 983 h.
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="../docs/images/drift-41d-dark.svg">
+  <img alt="RTC minus PC clock over 41 days: the measured points fall on a straight line at −77.4 ppm, ending at −274 s, below the ±20 ppm crystal tolerance band; the calculated DS1302Z+ with this board's crystal would run fast, +66 to +122 ppm" src="../docs/images/drift-41d-light.svg">
+</picture>
+
+*Blue: measured hourly points (hollow: the 03/11 10:00 point left out of the
+fit, see §8). Grey and orange bands: calculated, not measured (see
+[`../docs/HARDWARE.md`](../docs/HARDWARE.md#ds1302z-vs-sjwch1302q-w)).
+`scripts/plot_drift.py --name drift-41d --days --compare --no-gap-shade --exclude "03/11/2026 10:00"`.*
+
+| Quantity | Value | Source |
+|---|---|---|
+| RTC − PC at 454.03 h (18/11 10:00, hourly point) | −126.018 s (−77.10 ppm since `U`) | M |
+| RTC − PC at 982.75 h (10/12 11:00, hourly point) | **−274.153 s (−77.49 ppm, −6.70 s/day since `U`)** | M |
+| Rate 18/11 → 10/12 (528.7 h) | −77.83 ppm | C from M |
+| Rate, least-squares fit, 22 points (0.02 h to 982.75 h) | **−77.37 ppm (−6.685 s/day)**; intercept +156 ms; rms 205 ms; max residual 568 ms | C from M |
+| PC clock vs NTP at the reading (`chronyc tracking`) | +3.7 ms | M |
+| Register dump on 10/12 | CH = 0, RAM test pass, last-`U` record intact, trickle charger off | M |
+| Time jumps, `[RTC*]` flags, read errors (all logged windows) | 0, 0, 0 | M |
+| Firmware `C` on 10/12 (2 tries) | WiFi connected, no NTP reply: no value | M |
+
+**Run timeline.** Logged windows, from the first and last `[RTC ]` line of
+each stretch in the raw logs. Between them the PC was off, asleep or not
+logging, or the board was off USB and ran on the backup cell.
+
+| Logged (IST) | Hours logged | Then not logged | Cause of the gap |
+|---|---|---|---|
+| 30/10 12:26 – 17:39 | 5.2 | 72.9 h | board unplugged, backup cell only |
+| 02/11 18:33 – 19:56 | 1.4 | 14.5 h | PC suspended |
+| 03/11 10:24 – 13:33 | 3.1 | 69.7 h | logger stopped (host out of memory) |
+| 06/11 11:18 – 14:23 | 3.1 | 236.8 h | board dropped off USB |
+| 16/11 11:13 – 16:02 | 4.8 | 25.8 h | board off USB (hub port would not enumerate) |
+| 17/11 17:52 – 18:03 | 0.2 | 16.4 h | USB disconnect, then PC reboot |
+| 18/11 10:28 – 10:54 | 0.4 | 528.2 h | USB read error; the board was plugged in again and booted on 10/12 11:08 |
+| 10/12 11:08 – | — | — | logging |
+
+**Prediction check.** A firmware correction taken from an earlier, shorter
+run would have kept this RTC close over all 41 days (C from M):
+
+| Correction rate (source) | Error left after 40.95 days |
+|---|---|
+| none | −274.15 s |
+| +78.0 ppm (27 h `C` run, §1) | +1.80 s |
+| +76.42 ppm (68 h fit, §7) | −3.79 s |
+| +77.2 ppm (17 days, §8) | −1.03 s |
+
+All of this is at room temperature; §6 gives the calculated temperature terms.

@@ -68,7 +68,10 @@ firmware/RTC_Bench/
 └── credentials.h           your WiFi, git-ignored
 scripts/
 ├── build.sh                arduino-cli build / flash
-└── serial_log.py           timestamped logger + command injection
+├── serial_log.py           timestamped logger + command injection
+├── daily_summary.py        hourly RTC − PC points, DAILY.md, C checks
+├── plot_drift.py           drift chart (light/dark SVG), social card
+└── plot_load.py            crystal rate vs load capacitance chart
 ```
 
 ### RTC_Bench.ino sections

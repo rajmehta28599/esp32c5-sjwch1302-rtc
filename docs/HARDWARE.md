@@ -21,6 +21,38 @@
 | 7 | SCLK | GPIO5 |
 | 8 | VCC1 (backup) | cell |
 
+```mermaid
+flowchart LR
+  subgraph MCU["ESP32-C5 WROOM-1"]
+    G0["GPIO0"]
+    G4["GPIO4"]
+    G5["GPIO5"]
+    V33["3.3 V"]
+    GM["GND"]
+  end
+  subgraph RTC["SJWCH1302Q-W, SOP8"]
+    CE["5 CE"]
+    IO["6 I/O"]
+    SCLK["7 SCLK"]
+    VCC2["1 VCC2"]
+    VCC1["8 VCC1"]
+    X["2 X1, 3 X2"]
+    GR["4 GND"]
+  end
+  XTAL["32.768 kHz crystal
+  SJK-7L32768KDY2400A8
+  CL 12.5 pF, ±20 ppm"]
+  CELL["backup cell
+  trickle charger off"]
+  G0 -- "chip enable" --> CE
+  G4 <-- "data, both ways" --> IO
+  G5 -- "clock" --> SCLK
+  V33 --> VCC2
+  CELL --> VCC1
+  X --- XTAL
+  GM --- GR
+```
+
 GPIO0..6 are LP-capable pins on the ESP32-C5. That matters for the driver
 (see [DEVELOPER.md](DEVELOPER.md#own-ds1302-driver-instead-of-a-library)).
 
@@ -69,27 +101,52 @@ what was **measured** on this board.
 | Trickle charger register power-on value | 0x5C (disabled) | **measured**: 0x5C |
 | Battery-backed RAM | **31 bytes** | **measured: 30 usable.** Writes to RAM 8 are ignored and RAM 8 reads back RAM 7. |
 | Burst mode (clock and RAM) | yes | **measured**: works, except RAM byte 8 |
-| Accuracy | crystal + load match + temperature | **measured with this crystal: −78.0 ± 1.1 ppm** (−6.74 s/day, over 27 h); **−77.2 ppm (−6.67 s/day) over 407.0 h (17 days)**, −113.0 s against the NTP-disciplined PC clock |
+| Accuracy | crystal + load match + temperature | **measured with this crystal: −78.0 ± 1.1 ppm** (−6.74 s/day, over 27 h); **−77.37 ppm (−6.685 s/day, least-squares) over 982.75 h (41 days)**, −274.15 s against the NTP-disciplined PC clock |
 
 ### What the RAM result means
 Firmware written for a DS1302 that stores data in RTC RAM byte 8 will silently
 read back byte 7 instead. Avoid byte 8. This firmware keeps its records in
 bytes 0..4 and 10..14.
 
-### What the accuracy result means over 17 days
-Error after 407.0 h (16.96 days) without a time sync. The DS1302Z+ columns
-are **calculated** from the crystal tolerance and the load analysis below;
-only the SJWCH1302Q-W column is measured.
+### What the accuracy result means over 41 days
+Error after 982.75 h (40.95 days) without a time sync, at room temperature.
+No DS1302Z+ was measured: its columns are **calculated** from the crystal
+tolerance and the load analysis below. Only the SJWCH1302Q-W column is
+measured ([results/RESULTS.md §9](../results/RESULTS.md#9-41-days-on-one-u-m)).
 
 | | DS1302Z+, crystal matched to 6 pF (±20 ppm) | DS1302Z+ with this board's 12.5 pF crystal | SJWCH1302Q-W, this board |
 |---|---|---|---|
-| Rate | 0 ± 20 ppm (C) | +66 to +122 ppm, fast (C) | **−77.2 ppm, slow (M)** |
-| Per day | within ±1.7 s | +5.7 to +10.5 s | **−6.67 s** |
-| After 17 days | within ±29 s | +97 to +179 s | **−113.0 s** |
-| Per 30 days | within ±52 s | +2.9 to +5.3 min | **−3.3 min** |
+| Rate | 0 ± 20 ppm (C) | +66 to +122 ppm, fast (C) | **−77.49 ppm since `U`, −77.37 ppm fit; slow (M)** |
+| Per day | within ±1.7 s | +5.7 to +10.5 s | **−6.70 s** |
+| After 40.95 days | within ±71 s | +234 to +432 s | **−274.15 s (M)** |
+| Per 30 days | within ±52 s | +2.9 to +5.3 min | **−3.35 min** |
+| Per year | within ±10.5 min | +35 to +64 min | **−41 min** |
 
-Every millisecond-resolution run, from 27 h to 17 days, gave −76.4 to −78.0 ppm, so a
-firmware correction (see Recommendations) removes most of it.
+Every millisecond-resolution run, from 27 h to 41 days, gave −76.4 to
+−78.0 ppm. A firmware correction taken from the first 27 h (+78.0 ppm) would
+have left +1.80 s after 41 days (C from M, §9 of the results), so a fixed
+correction removes almost all of it at room temperature.
+
+### Verdict
+
+- **Function: a DS1302 drop-in, with one exception.** Register map, write
+  protect, burst mode, 12/24 h, leap years, the 99 → 00 rollover, CH bit,
+  countdown reset and the trickle-charger default all behave as the DS1302Z+
+  datasheet describes (measured). Battery-backed RAM is **30 bytes, not 31**: byte 8 mirrors
+  byte 7 (measured).
+- **Accuracy: not a drop-in.** With the 12.5 pF crystal on this board the
+  SJWCH1302Q-W runs **77.4 ppm slow**, 3.9 × the crystal's ±20 ppm, and the
+  rate held from 27 h to 41 days, on USB power and on the backup cell
+  (measured). A DS1302Z+ with the same crystal would also miss ±20 ppm, but
+  **fast**, by +66 to +122 ppm (calculated), because the DS1302 is designed
+  for a 6 pF crystal. The opposite sign shows the SJWCH1302Q-W loads the
+  crystal far more than a DS1302: about 31 pF effective (calculated).
+- **Specifications: not published** for the SJWCH1302Q-W (supply range,
+  backup current, crystal load, ESR). The DS1302Z+ has a full datasheet.
+- **For a design using it:** do not use RAM byte 8, and either correct the
+  rate in firmware (one constant, measured per board design) or choose the
+  crystal or load for this chip, then remeasure. A DS1302Z+ needs a 6 pF
+  crystal, not the 12.5 pF part on this board.
 
 ## Why the clock runs slow: load capacitance (calculated)
 
@@ -109,9 +166,15 @@ exactly its rated load CL. The frequency shift for a different effective load CL
 | 31 pF | −78 ppm |
 | 49 pF | −98 ppm |
 
-The measured −78 ppm means an effective load of **≈ 31 pF** if the crystal is
-exactly on frequency. The crystal's ±20 ppm tolerance widens that to
-**23–49 pF**. Either way, the oscillator loads the crystal with **2 to 4 times**
+![Crystal rate against effective load capacitance: the DS1302 design load of 6 pF gives +122 ppm, the rated 12.5 pF gives 0 ppm, and the measured −77.4 ppm needs about 31 pF](images/load-capacitance-light.svg#gh-light-mode-only)
+![Crystal rate against effective load capacitance: the DS1302 design load of 6 pF gives +122 ppm, the rated 12.5 pF gives 0 ppm, and the measured −77.4 ppm needs about 31 pF](images/load-capacitance-dark.svg#gh-dark-mode-only)
+
+*Calculated from the crystal datasheet (C0, C1, CL); the dashed line is the
+measured 41-day rate. `scripts/plot_load.py`.*
+
+The measured −77.4 ppm (41-day fit) means an effective load of **≈ 31 pF**
+if the crystal is exactly on frequency. The crystal's ±20 ppm tolerance
+widens that to **23–48 pF**. Either way, the oscillator loads the crystal with **2 to 4 times**
 its rated 12.5 pF.
 
 A genuine DS1302 with this 12.5 pF crystal would run **fast** (+66 to +122
@@ -128,7 +191,8 @@ in this order:
 
 The rate is stable: −75 ppm (first 63 h), −77.4 ppm (25 h, ±1 s
 readout), −78.0 ± 1.1 ppm (27 h, millisecond readout), −76.4 ppm (68 h,
-hourly fit), −76.8 ppm (7 days) and −77.2 ppm (17 days since one `U`). That points to a
+hourly fit), −76.8 ppm (7 days), −77.2 ppm (17 days since one `U`) and
+−77.4 ppm (41 days, least-squares). That points to a
 fixed load error, not a marginal oscillator. Start-up is fast (≈ 110 ms), which
 also argues against a weak oscillator.
 
@@ -153,8 +217,9 @@ Aging adds up to ±3 ppm in the first year.
    them. Then rerun `B`, or `U` followed by `C` after 24 h. A matched load
    should land within ±20 ppm.
 2. If the load cannot be fixed, the bias is stable enough to **correct in
-   firmware**: `t_corrected = t_rtc + (t_rtc − t_last_sync) × 78e−6`. That
-   leaves the temperature term (calculated up to −36 ppm at 0 °C, −16 ppm
+   firmware**: `t_corrected = t_rtc + (t_rtc − t_last_sync) × 77.4e−6`
+   (41-day fit; a 78e−6 constant from the first 27 h left +1.8 s after 41
+   days). That leaves the temperature term (calculated up to −36 ppm at 0 °C, −16 ppm
    at 40 °C) and aging.
 3. **Do not use RTC RAM byte 8.**
 4. Measure the backup current and the low-voltage limit (procedures in

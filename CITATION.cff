@@ -1,0 +1,27 @@
+cff-version: 1.2.0
+message: "If you use these measurements or this bench, please cite it as below."
+title: "ESP32-C5 DS1302 RTC test bench: SJWCH1302Q-W vs DS1302Z+, drift and crystal load"
+type: software
+authors:
+  - family-names: Mehta
+    given-names: Raj
+repository-code: "https://github.com/rajmehta28599/esp32c5-sjwch1302-rtc"
+license: MIT
+version: 1.5.0
+date-released: 2026-12-10
+abstract: >-
+  Bench firmware (Arduino-ESP32 and ESP-IDF v6.1), logging scripts and
+  measured results for a DS1302-compatible RTC (SJWCH1302Q-W) with a
+  32.768 kHz, 12.5 pF crystal on an ESP32-C5. Over 41 days the RTC ran at
+  -77.37 ppm against an NTP-disciplined clock; the results are compared with
+  the DS1302Z+ datasheet.
+keywords:
+  - DS1302
+  - SJWCH1302
+  - RTC
+  - real-time clock
+  - ESP32-C5
+  - ESP-IDF
+  - 32.768 kHz crystal
+  - load capacitance
+  - clock drift
