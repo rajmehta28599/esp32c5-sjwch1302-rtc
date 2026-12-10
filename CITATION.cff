@@ -7,7 +7,7 @@ authors:
     given-names: Raj
 repository-code: "https://github.com/rajmehta28599/esp32c5-sjwch1302-rtc"
 license: MIT
-version: 1.5.0
+version: 1.5.1
 date-released: 2026-12-10
 abstract: >-
   Bench firmware (Arduino-ESP32 and ESP-IDF v6.1), logging scripts and

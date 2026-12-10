@@ -1,5 +1,20 @@
 # Contributing
 
+Contributions are welcome: new measurements, fixes, other RTC clones or
+crystals, and other ESP32 targets. By taking part you agree to the
+[code of conduct](CODE_OF_CONDUCT.md).
+
+## How to send a change
+
+1. Fork the repository and clone your fork.
+2. Create a branch: `git checkout -b fix-short-name`.
+3. Make the change, build what you touched (see *Code* below), and add a
+   line to [CHANGELOG.md](CHANGELOG.md).
+4. Push the branch and open a pull request against `main`; the template
+   lists what to fill in.
+
+Questions and bugs: open an issue with the matching template.
+
 ## Measurements
 
 Every number in this repository is measured, quoted from a datasheet, or

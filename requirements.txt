@@ -1,0 +1,4 @@
+# Python 3.8+. pyserial for the logger, matplotlib + numpy for the charts.
+pyserial>=3.5
+matplotlib>=3.5
+numpy>=1.21

@@ -128,7 +128,24 @@ points. Method and limits: [docs/BENCHMARK.md](docs/BENCHMARK.md).
 
 ## Quick start
 
+**You need**
+
+- An ESP32-C5 board with a DS1302 or DS1302-compatible RTC, a 32.768 kHz
+  crystal and a backup cell, wired CE → GPIO0, I/O → GPIO4, SCLK → GPIO5
+  ([wiring diagram](docs/HARDWARE.md#wiring)). Other pins: change
+  `RTC_*_PIN` in `RTC_Bench.ino` or `DS1302_*_PIN` in
+  `firmware/RTC_Test_IDF/main/main.c`.
+- **One** of: [arduino-cli](https://arduino.github.io/arduino-cli/) or the
+  Arduino IDE with the **esp32 core 3.3.x** (Boards Manager), or
+  **ESP-IDF v6.1**. No extra Arduino libraries: the DS1302 driver is in
+  this repo.
+- For the logger and charts only: Python 3.8+ and
+  `pip install -r requirements.txt`.
+- A 2.4/5 GHz WiFi network, used only by `U` and `C` for NTP.
+
 ```bash
+git clone https://github.com/rajmehta28599/esp32c5-sjwch1302-rtc.git
+cd esp32c5-sjwch1302-rtc
 cp firmware/RTC_Bench/credentials_example.h firmware/RTC_Bench/credentials.h
 # edit WIFI_SSID / WIFI_PASS (used only for NTP)
 scripts/build.sh /dev/ttyACM0              # build + flash (arduino-cli)
@@ -259,8 +276,9 @@ different clone, or another crystal, open an issue with the
 logged, and the measured ppm. Results that come with a log are added to a
 comparison table here.
 
-Bug reports and pull requests are welcome; see
-[CONTRIBUTING.md](CONTRIBUTING.md).
+Bug reports and pull requests are welcome: fork, branch, and open a pull
+request; see [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[code of conduct](CODE_OF_CONDUCT.md).
 
 ## References
 

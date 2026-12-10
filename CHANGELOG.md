@@ -1,5 +1,13 @@
 # Changelog
 
+## 1.5.1 — 2026-12-10
+
+- Open contribution: `CODE_OF_CONDUCT.md` (Contributor Covenant 2.1), a
+  pull-request template, and a fork-branch-PR guide in `CONTRIBUTING.md`.
+- Setup: `requirements.txt` for the scripts; README *Quick start* lists what
+  you need (board, toolchain, no extra Arduino libraries), `git clone`, and
+  where to change the RTC pins.
+
 ## 1.5.0 — 2026-12-10
 
 Final results of the reference board and the DS1302Z+ comparison.
